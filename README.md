@@ -43,7 +43,7 @@ minimum is raised in a deliberate batch about twice a year, and every raise
 is released as a new **major version** (HACS won't install a release on a
 Home Assistant older than its minimum). CI tests the minimum and the latest
 release on every pull request. Details:
-[CONTRIBUTING.md](CONTRIBUTING.md#platform-support-policy).
+[CONTRIBUTING.md](CONTRIBUTING.md#3-platform-support-policy).
 
 ## Installation (HACS)
 
@@ -76,7 +76,9 @@ scripts/ci fix      # auto-fix lint/format issues
 scripts/ci test     # tests only
 ```
 
-See [docs/CI.md](docs/CI.md) for the full CI workflow and the pre-push
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development process (change
+flow, versioning, supported Home Assistant versions) and
+[docs/CI.md](docs/CI.md) for the full CI workflow and the pre-push
 checklist (verify the PR isn't merged, run local CI, then push).
 
 ### Probing a real device (no Home Assistant)

@@ -74,7 +74,7 @@ CI's `test` matrix maps each Python to a different HA via the phacc pin:
 | 3.14   | *latest*    | newest         |
 
 The floor is the minimum declared in `hacs.json`, set by the platform
-support policy in [CONTRIBUTING.md](../CONTRIBUTING.md#platform-support-policy)
+support policy in [CONTRIBUTING.md](../CONTRIBUTING.md#3-platform-support-policy)
 (Home Assistant releases from about the last 12 months). Raise `hacs.json`
 and the phacc pin together, in a commit marked breaking: the
 `floor-semver` job fails a PR that raises `hacs.json` without one.
