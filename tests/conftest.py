@@ -7,9 +7,9 @@ import sys
 from types import ModuleType
 from unittest.mock import MagicMock, patch
 
-# aiomqtt 2.x requires paho-mqtt>=2.1.0 but phacc 0.13.205 (the last build
-# that supports Python 3.12) pins paho-mqtt==1.6.1. Stub the module so the
-# integration can import without the real package.
+# Stub aiomqtt so the tests never need the real package or a broker: the
+# integration's MQTT client is mocked throughout. (Originally needed because
+# phacc for HA <= 2025.2 pinned paho-mqtt==1.6.1, which aiomqtt 2.x rejects.)
 if "aiomqtt" not in sys.modules:
     _fake_aiomqtt = ModuleType("aiomqtt")
     _fake_aiomqtt.MqttError = OSError  # type: ignore[attr-defined]

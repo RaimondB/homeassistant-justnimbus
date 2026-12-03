@@ -62,8 +62,7 @@ Before pushing commits intended for a pull request, **in this order**:
 ## Multi-version (Home Assistant) coverage
 
 `pytest-homeassistant-custom-component` (phacc) transitively pins one
-**exact** Home Assistant version, and phacc ≥ 0.13.206 needs Python ≥ 3.13
-(3.12 caps at 0.13.205). So a single pin tests only one HA — which is how
+**exact** Home Assistant version. So a single pin tests only one HA — which is how
 OptionsFlow/`config_entry`-style breakage reached users despite green
 tests.
 
@@ -71,25 +70,38 @@ CI's `test` matrix maps each Python to a different HA via the phacc pin:
 
 | Python | phacc | Home Assistant |
 |--------|-------------|----------------|
-| 3.12   | `==0.13.205`| 2025.1 (floor) |
-| 3.13   | `==0.13.316`| ~2026.3        |
+| 3.13   | `==0.13.298` (requirements_test.txt) | 2025.12.0 (floor) |
 | 3.14   | *latest*    | newest         |
+
+The floor is the minimum declared in `hacs.json`, set by the platform
+support policy in [CONTRIBUTING.md](../CONTRIBUTING.md#platform-support-policy)
+(Home Assistant releases from about the last 12 months). Raise `hacs.json`
+and the phacc pin together, in a commit marked breaking: the
+`floor-semver` job fails a PR that raises `hacs.json` without one.
+
+Technical lower bounds, for reference: the code needs 2024.4+ (for
+`ConfigFlowResult`), and the manifest's aiomqtt 2.x needs paho-mqtt ≥ 2.1.0,
+which Home Assistant only allows from 2025.3 (up to 2025.2 its
+`package_constraints.txt` pins `paho-mqtt==1.6.1`, which HA applies when it
+installs an integration's requirements).
 
 Check names stay `test (3.x)` (the phacc pin is chosen in a step, not a
 matrix axis) so branch-protection required checks are stable. A **weekly
 cron** re-runs the matrix so a newly released HA that breaks the
 integration is caught proactively, not by a user.
 
-`requirements_test.txt` keeps the `0.13.205` pin as the fast **local**
-default; the matrix overrides it. To reproduce a newer-HA job locally,
-install that phacc into a Python ≥ 3.13 venv
-(`pip install pytest-homeassistant-custom-component==0.13.316`) and run
-`pytest`.
+`requirements_test.txt` is the floor environment: CI's `test (3.13)` leg
+installs it and so does `scripts/ci`, which therefore needs Python ≥ 3.13
+(`PYTHON=python3.13 bash scripts/ci`; an older `.venv` must be removed
+first). To reproduce the latest-HA job locally, install the latest phacc
+into a Python ≥ 3.14 venv and run `pytest`.
 
 ## Coverage
 
 A full `scripts/ci` reproduces every required PR check —
-`test (3.12/3.13/3.14)`, `hassfest`, `hacs` — so a clean `==> OK` means
+`test (3.13/3.14)`, `hassfest`, `hacs` — except `floor-semver`, which
+needs the PR's commit range (run `python3 scripts/check_floor_semver.py
+origin/main` yourself) — so a clean `==> OK` means
 the PR checks should pass too (for the locally installed HA version; the
 matrix is the source of truth across versions). If Docker or a GitHub
 token is missing, the skipped hassfest/hacs steps fall back to the remote

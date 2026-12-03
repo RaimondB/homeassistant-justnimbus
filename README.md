@@ -24,12 +24,26 @@ Home Assistant custom integration for **JustNimbus** rainwater pumps, using loca
 
 ## Prerequisites
 
+- Home Assistant **2025.12.0 or newer** (see
+  [Supported Home Assistant versions](#supported-home-assistant-versions))
 - A JustNimbus device publishing to an MQTT broker reachable from Home
   Assistant (the device's embedded broker, or any broker it publishes to)
 - The broker's host and port — entered during setup
 
 > Home Assistant's own MQTT integration is **not** required; this
 > integration owns its own broker connection.
+
+## Supported Home Assistant versions
+
+Requires **Home Assistant 2025.12.0 or newer**.
+
+Home Assistant only supports its latest release, so this integration
+supports the Home Assistant releases from about the **last 12 months**. The
+minimum is raised in a deliberate batch about twice a year, and every raise
+is released as a new **major version** (HACS won't install a release on a
+Home Assistant older than its minimum). CI tests the minimum and the latest
+release on every pull request. Details:
+[CONTRIBUTING.md](CONTRIBUTING.md#platform-support-policy).
 
 ## Installation (HACS)
 

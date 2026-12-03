@@ -1,20 +1,15 @@
-# Pin pytest-homeassistant-custom-component: it transitively pins an exact
-# Home Assistant (and thus cryptography/aiohttp/pytest). Leaving it unpinned
-# lets pip backtrack into ancient HA when any constraint conflicts.
-# Do NOT also pin cryptography/aiohttp/pytest here — HA pins them; duplicate
-# constraints trigger the same backtrack.
+# Floor test environment: the oldest Home Assistant this integration
+# supports (hacs.json "homeassistant"). CI's "test (3.13)" leg installs
+# exactly this file and scripts/ci uses it locally (needs Python >= 3.13);
+# "test (3.14)" floats to the latest HA (see .github/workflows/ci.yml and
+# docs/CI.md). Dependabot ignores these floor pins. Policy for raising the
+# floor: CONTRIBUTING.md.
 #
-# phacc 0.13.205 is the last release that supports Python 3.12. All later
-# versions require Python >=3.13 and use paho-mqtt==2.1.0, which would also
-# resolve the aiomqtt conflict. Upgrade phacc by upgrading Python to 3.13+.
-#
-# This pin is the fast LOCAL default (and the 3.12 CI floor). CI's test
-# matrix overrides it per Python (3.13 -> 0.13.316, 3.14 -> latest) so
-# multiple Home Assistant versions are exercised — see .github/workflows/
-# ci.yml and docs/CI.md.
-#
-# aiomqtt is NOT listed here: phacc 0.13.205 pins paho-mqtt==1.6.1 which
-# conflicts with aiomqtt 2.x (requires paho-mqtt>=2.1.0). conftest.py stubs
-# aiomqtt via sys.modules so it never needs to be installed for tests.
-pytest-homeassistant-custom-component==0.13.205
+# phacc 0.13.298 pins Home Assistant 2025.12.0. Pin phacc only: it pins an
+# exact HA (and thus cryptography/aiohttp/pytest); duplicate constraints
+# make pip backtrack.
+pytest-homeassistant-custom-component==0.13.298
+# HA 2025.12.0 pins aiodns 3.5.0 but not pycares; pycares 5 removed
+# ares_query_a_result, so aiohttp fails to import. HA's own image shipped 4.x.
+pycares<5
 ruff
