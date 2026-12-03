@@ -22,7 +22,7 @@ jobs:
         # phacc pin in the install step) so version-specific behaviour
         # (e.g. OptionsFlow/config_entry changes) is exercised. Check names
         # stay "test (3.x)" so branch-protection required checks are stable.
-        python-version: ["3.12", "3.13", "3.14"]
+        python-version: ["3.13", "3.14"]
     steps:
       - uses: actions/checkout@v6
       - name: Set up Python ${{ matrix.python-version }}
@@ -33,11 +33,12 @@ jobs:
       - name: Install phacc (Home Assistant version per Python)
         run: |
           case "${{ matrix.python-version }}" in
-            3.12) PHACC="==0.13.205" ;;   # HA 2025.1  (floor; last 3.12 build)
-            3.13) PHACC="==0.13.316" ;;   # HA ~2026.3 (last 3.13 build)
-            *)    PHACC="" ;;             # latest = newest HA (3.14+)
+            # Floor: minimum HA from hacs.json, pinned in
+            # requirements_test.txt (also the scripts/ci default).
+            3.13) pip install -r requirements_test.txt ;;
+            # Latest = newest HA (3.14+).
+            *)    pip install pytest-homeassistant-custom-component ruff ;;
           esac
-          pip install "pytest-homeassistant-custom-component${PHACC}" ruff
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest --junitxml=test-results.xml
@@ -48,3 +49,19 @@ jobs:
           name: Test Report-${{ matrix.python-version }}
           path: test-results.xml
           reporter: java-junit
+
+  # Raising the minimum Home Assistant (hacs.json "homeassistant") drops
+  # users, so it must be a major release: fail the PR unless one of its
+  # commits is marked breaking. A raised manifest requirement floor only
+  # warns (see the script). Policy: CONTRIBUTING.md.
+  floor-semver:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0   # needs the base branch and the PR's commits
+      - name: Raised minimum versions are marked breaking
+        run: python3 scripts/check_floor_semver.py "origin/${{ github.base_ref }}"
