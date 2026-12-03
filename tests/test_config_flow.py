@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import voluptuous_serialize
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST, CONF_PORT
 from homeassistant.core import HomeAssistant
@@ -25,6 +24,14 @@ from custom_components.justnimbus_mqtt.const import (
     PRESET_UNKNOWN,
     RESERVOIR_PRESETS,
 )
+
+# Serialize a flow form the way the running Home Assistant's frontend API
+# does: HA 2026.x renders data_schema with probatio.to_field_list, older
+# releases with voluptuous_serialize.convert (both take cv.custom_serializer).
+try:
+    from probatio import to_field_list as serialize_schema
+except ImportError:  # Home Assistant before the probatio switch
+    from voluptuous_serialize import convert as serialize_schema
 
 _HOST = "192.168.1.100"
 
@@ -123,13 +130,13 @@ async def test_options_schema_is_frontend_serializable(
     """The options form schema must serialize like the HA frontend does.
 
     Regression: a bare callable schema type validates fine in tests but
-    voluptuous_serialize (used to render the form) raises on it, so the
+    serializing it for the frontend (serialize_schema above) raises, so the
     real UI failed with "config flow could not be loaded" while every
     pytest stayed green. Replicate that serialization here.
     """
     result = await hass.config_entries.options.async_init(loaded_entry.entry_id)
     assert result["type"] == FlowResultType.FORM
-    serialized = voluptuous_serialize.convert(
+    serialized = serialize_schema(
         result["data_schema"], custom_serializer=cv.custom_serializer
     )
     # Every field must serialize to a dict (no opaque callables left).
