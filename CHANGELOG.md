@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v0.2.0...homeassistant-justnimbus-v1.0.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* Requires Home Assistant 2025.12.0 or later.
+
+### Bug Fixes
+
+* require Home Assistant 2025.12.0 or later ([30acffe](https://github.com/RaimondB/homeassistant-justnimbus/commit/30acffea8685bc0b51ca4d133bd56328b104a3f6))
+
 ## [0.2.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v0.1.0...homeassistant-justnimbus-v0.2.0) (2026-06-24)
 
 
