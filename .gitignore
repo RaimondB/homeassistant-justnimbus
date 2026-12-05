@@ -9,7 +9,8 @@ htmlcov/
 *.egg-info/
 .mypy_cache/
 test-results.xml
-.claude/
+.claude/*
+!.claude/skills/
 
 .venv-probe/
 scripts/.justnimbus.env
