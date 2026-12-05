@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.1](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.0...homeassistant-justnimbus-v1.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* derive pump running and runtime from outflow; tap water naming ([b2b27a0](https://github.com/RaimondB/homeassistant-justnimbus/commit/b2b27a0cea7e3c482d5e72b5b7ef0f90ec3d75d2))
+* derive pump running and runtime from outflow; tap water naming ([64f2484](https://github.com/RaimondB/homeassistant-justnimbus/commit/64f24846ee2dbdef1461843117ee6dd8b7049c41))
+
 ## [1.2.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.1.0...homeassistant-justnimbus-v1.2.0) (2026-12-05)
 
 
