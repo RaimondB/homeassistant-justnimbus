@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.2](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.1...homeassistant-justnimbus-v1.2.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* ship each release as a justnimbus_mqtt.zip asset to count installs ([502f6d8](https://github.com/RaimondB/homeassistant-justnimbus/commit/502f6d8ec622374dce3247edb310a0d20fed7a62))
+* ship each release as a justnimbus_mqtt.zip asset to count installs ([d72cc5c](https://github.com/RaimondB/homeassistant-justnimbus/commit/d72cc5c5c398acd7a50fe16406bfba6b4da38bb7))
+* start the derived pump sensor at off after a restart ([fb461fd](https://github.com/RaimondB/homeassistant-justnimbus/commit/fb461fd4712021af58419c2e1d8743ca41667f28))
+* start the derived pump sensor at off after a restart ([3188ad7](https://github.com/RaimondB/homeassistant-justnimbus/commit/3188ad73c46f081ad9dd9c705995821a41c62ee9))
+
 ## [1.2.1](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.0...homeassistant-justnimbus-v1.2.1) (2026-12-05)
 
 
