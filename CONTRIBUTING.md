@@ -36,7 +36,10 @@ local CI script and the pre-push checklist are in [docs/CI.md](docs/CI.md).
 5. **Release**: release-please keeps a release PR open on `main` with the
    next version and changelog, computed from the commit messages. Merging
    that PR tags the release and creates the GitHub release. Users then
-   update through HACS and restart Home Assistant.
+   update through HACS and restart Home Assistant. release-please pushes
+   with `GITHUB_TOKEN`, which starts no workflows, so `release.yml`
+   dispatches `ci.yml` and `validate.yml` on the release branch to give
+   the release PR its required checks; no manual commit is needed.
 
 Dependabot PRs follow the same path. This repo has **no auto-merge
 workflow**: merge Dependabot PRs by hand once CI is green. Dependabot

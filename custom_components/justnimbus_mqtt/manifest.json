@@ -1,10 +1,16 @@
 {
   "domain": "justnimbus_mqtt",
   "name": "JustNimbus MQTT",
+  "categories": [
+    "water"
+  ],
   "codeowners": [
     "@RaimondB"
   ],
   "config_flow": true,
+  "connectivity": [
+    "mqtt"
+  ],
   "dependencies": [],
   "documentation": "https://github.com/RaimondB/homeassistant-justnimbus",
   "integration_type": "device",
