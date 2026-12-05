@@ -102,3 +102,10 @@ Connection settings come from `JUSTNIMBUS_HOST` / `JUSTNIMBUS_PORT` (default
 ## License
 
 MIT
+
+This is an unofficial integration, not affiliated with or endorsed by
+JustNimbus. The icon in `custom_components/justnimbus_mqtt/brand/` is
+JustNimbus's JSTN® mark with a "LOCAL MQTT" label added, to set this local
+integration apart from Home Assistant's cloud-based `justnimbus` integration.
+The mark is a trademark of JustNimbus, used only to identify the device, and is
+not covered by the MIT license.
