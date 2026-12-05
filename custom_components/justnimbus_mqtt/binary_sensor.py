@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass
 
 from homeassistant.components.binary_sensor import (
@@ -38,6 +39,11 @@ class JustNimbusActuatorDescription(BinarySensorEntityDescription):
     """An actuator topic whose payload looks like 'valvein.off'."""
 
     topic_suffix: str
+    # Flow topic to derive on/off from (flow > 0) until the actuator topic
+    # itself is seen. Current firmware documents actuator/pump but never
+    # publishes it, while sensor/waterflow/out is > 0 exactly while the pump
+    # runs. The first real actuator message switches the entity over for good.
+    flow_fallback_suffix: str | None = None
 
 
 # Payload is "<name>.<state>" — on when the trailing token is "on".
@@ -46,6 +52,7 @@ ACTUATOR_DESCRIPTIONS: tuple[JustNimbusActuatorDescription, ...] = (
         key="pump_actuator",
         translation_key="pump_actuator",
         topic_suffix="actuator/pump",
+        flow_fallback_suffix="sensor/waterflow/out",
         device_class=BinarySensorDeviceClass.RUNNING,
         entity_category=EntityCategory.DIAGNOSTIC,
     ),
@@ -230,6 +237,13 @@ class JustNimbusActuatorSensor(BinarySensorEntity, RestoreEntity):
         self.entity_description = description
         self._entry_id = entry_id
         self._topic = f"{topic_prefix}/{description.topic_suffix}"
+        self._flow_topic = (
+            f"{topic_prefix}/{description.flow_fallback_suffix}"
+            if description.flow_fallback_suffix
+            else None
+        )
+        # Set once the actuator topic itself arrives; then flow is ignored.
+        self._actuator_seen = False
         self._attr_unique_id = f"{entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
@@ -247,8 +261,12 @@ class JustNimbusActuatorSensor(BinarySensorEntity, RestoreEntity):
 
         @callback
         def _message_received(topic: str, payload: str) -> None:
+            if topic == self._flow_topic and not self._actuator_seen:
+                self._flow_received(payload)
+                return
             if topic != self._topic:
                 return
+            self._actuator_seen = True
             tail = payload.strip().rsplit(".", 1)[-1].lower()
             if tail == "on":
                 self._attr_is_on = True
@@ -268,6 +286,21 @@ class JustNimbusActuatorSensor(BinarySensorEntity, RestoreEntity):
                 _message_received,
             )
         )
+
+    @callback
+    def _flow_received(self, payload: str) -> None:
+        """Derive on/off from the flow fallback topic (flow > 0 = running)."""
+        try:
+            flow = float(payload)
+        except (ValueError, TypeError):
+            return
+        if not math.isfinite(flow):
+            return
+        is_on = flow > 0
+        # Flow arrives every ~2 s while running: only write real changes.
+        if is_on != self._attr_is_on:
+            self._attr_is_on = is_on
+            self.async_write_ha_state()
 
 
 class JustNimbusReservoirFullSensor(BinarySensorEntity, RestoreEntity):

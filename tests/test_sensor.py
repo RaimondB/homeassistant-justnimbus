@@ -42,8 +42,8 @@ def _fire(hass: HomeAssistant, entry_id: str, topic: str, payload: str) -> None:
 
 
 async def test_sensor_count(hass: HomeAssistant, loaded_entry) -> None:
-    """18 MQTT sensors plus the derived reservoir-fill sensor."""
-    assert len(hass.states.async_all("sensor")) == 19
+    """18 MQTT sensors (2 disabled by default) plus 2 derived sensors."""
+    assert len(hass.states.async_all("sensor")) == 18
 
 
 async def test_waterflow_defaults_to_zero(hass: HomeAssistant, loaded_entry) -> None:
@@ -53,19 +53,91 @@ async def test_waterflow_defaults_to_zero(hass: HomeAssistant, loaded_entry) -> 
         assert state.state == "0.0"
 
 
-async def test_pump_starts_total(hass: HomeAssistant, loaded_entry) -> None:
-    """Numeric pump-statistics topic maps to a sensor."""
-    _fire(
-        hass,
-        loaded_entry.entry_id,
-        f"{DEFAULT_TOPIC_PREFIX}/stats/pump/starts/total",
-        "1234",
+async def test_unpublished_device_totals_disabled_by_default(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """Totals current firmware never publishes are registered but disabled."""
+    registry = er.async_get(hass)
+    for key in ("pump_starts_total", "pump_runtime_total"):
+        entity_id = _entity_id(hass, loaded_entry.entry_id, key)
+        entry = registry.async_get(entity_id)
+        assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert hass.states.get(entity_id) is None
+
+
+def _runtime_clock(monkeypatch) -> dict[str, float]:
+    clock = {"t": 1000.0}
+    monkeypatch.setattr(
+        "custom_components.justnimbus_mqtt.sensor._monotonic", lambda: clock["t"]
     )
+    return clock
+
+
+async def test_pump_runtime_measured_from_outflow(
+    hass: HomeAssistant, loaded_entry, monkeypatch
+) -> None:
+    """Time with outflow > 0 adds up; idle time doesn't; stored on stop."""
+    clock = _runtime_clock(monkeypatch)
+    entry_id = loaded_entry.entry_id
+    topic = f"{DEFAULT_TOPIC_PREFIX}/sensor/waterflow/out"
+    entity_id = _entity_id(hass, entry_id, "pump_runtime_measured")
+    assert hass.states.get(entity_id).state == "0.0"
+
+    for _ in range(46):  # 90 s of running, a message every 2 s
+        _fire(hass, entry_id, topic, "7.4")
+        clock["t"] += 2
+    _fire(hass, entry_id, topic, "0")  # stops at t+92
     await hass.async_block_till_done()
-    state = hass.states.get(
-        _entity_id(hass, loaded_entry.entry_id, "pump_starts_total")
+    assert hass.states.get(entity_id).state == "1.53"  # 92 s
+
+    clock["t"] += 600  # idle: no runtime
+    _fire(hass, entry_id, topic, "0")
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "1.53"
+
+
+async def test_pump_runtime_ignores_long_gaps(
+    hass: HomeAssistant, loaded_entry, monkeypatch
+) -> None:
+    """A gap over 5 min while 'running' (broker away) isn't counted."""
+    clock = _runtime_clock(monkeypatch)
+    entry_id = loaded_entry.entry_id
+    topic = f"{DEFAULT_TOPIC_PREFIX}/sensor/waterflow/out"
+    _fire(hass, entry_id, topic, "7.4")
+    clock["t"] += 3600
+    _fire(hass, entry_id, topic, "0")
+    await hass.async_block_till_done()
+    state = hass.states.get(_entity_id(hass, entry_id, "pump_runtime_measured"))
+    assert state.state == "0.0"
+
+
+async def test_pump_runtime_restores_and_continues(
+    hass: HomeAssistant, config_entry, monkeypatch
+) -> None:
+    """The measured total survives a restart and keeps counting from there."""
+    clock = _runtime_clock(monkeypatch)
+    entity_id = "sensor.justnimbus_pump_runtime_measured"
+    mock_restore_cache_with_extra_data(
+        hass,
+        (
+            (
+                State(entity_id, "120.5"),
+                SensorExtraStoredData(
+                    native_value=120.5, native_unit_of_measurement="min"
+                ).as_dict(),
+            ),
+        ),
     )
-    assert state.state == "1234.0"
+    await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "120.5"
+
+    topic = f"{DEFAULT_TOPIC_PREFIX}/sensor/waterflow/out"
+    _fire(hass, config_entry.entry_id, topic, "7.4")
+    clock["t"] += 60
+    _fire(hass, config_entry.entry_id, topic, "0")
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == "121.5"
 
 
 async def test_system_status_text(hass: HomeAssistant, loaded_entry) -> None:
@@ -316,16 +388,14 @@ async def test_unthrottled_sensor_updates_every_message(
     hass: HomeAssistant, loaded_entry
 ) -> None:
     """Sensors without a min_interval (e.g. statistics) store every change."""
-    topic = f"{DEFAULT_TOPIC_PREFIX}/stats/pump/starts/total"
-    _fire(hass, loaded_entry.entry_id, topic, "1")
+    topic = f"{DEFAULT_TOPIC_PREFIX}/stats/water/used/total"
+    _fire(hass, loaded_entry.entry_id, topic, "40448.79")
     await hass.async_block_till_done()
-    _fire(hass, loaded_entry.entry_id, topic, "2")
+    _fire(hass, loaded_entry.entry_id, topic, "40449.16")
     await hass.async_block_till_done()
 
-    state = hass.states.get(
-        _entity_id(hass, loaded_entry.entry_id, "pump_starts_total")
-    )
-    assert state.state == "2.0"
+    state = hass.states.get(_entity_id(hass, loaded_entry.entry_id, "water_used_total"))
+    assert state.state == "40449.16"
 
 
 async def test_wrong_topic_ignored(hass: HomeAssistant, loaded_entry) -> None:

@@ -10,15 +10,42 @@ Home Assistant custom integration for **JustNimbus** rainwater pumps, using loca
 - **Local push** (`iot_class: local_push`) — connects **directly** to your
   MQTT broker via `aiomqtt`; no cloud, no polling, and **no dependency on
   Home Assistant's MQTT integration**
-- Full coverage of the device's MQTT topics: water pressure / temperature /
-  volume / height, flow in & out, hourly / 24 h / total water used & added,
-  pump statistics (starts, runtime), and system status / mode
+- Covers all 23 MQTT topics the device documents (its dashboard's API-MQTT
+  page): water pressure / temperature / volume / height, flow in & out,
+  hourly / 24 h / total water used and tap water added (the device tops the
+  tank up from the tap when the level is too low), pump statistics, and
+  system status / mode
 - Binary sensors: overflow, reservoir full, system error (problem), and
   pump / valve-in / valve-out actuators
 - Derived **reservoir fill %** and **reservoir full** from the configured
   reservoir ("zak") dimensions — pick a standard bag, Custom, or Unknown
-- `water used/added (total)` use the `water` device class, so they feed the
-  **Energy → Water** dashboard; state is restored across restarts
+- Derived **pump running** and **pump runtime (measured)** from the water
+  outflow, because the firmware doesn't publish them (see below)
+- `water used (total)` and `tap water added (total)` use the `water` device
+  class, so they feed the **Energy → Water** dashboard; state is restored
+  across restarts
+
+### Topics the device documents but doesn't publish
+
+Current JustNimbus firmware lists these topics on its API-MQTT page but
+never sends them (checked against a live device, including during pump
+runs):
+
+| Topic | In Home Assistant |
+|---|---|
+| `actuator/pump` | **Pump** (binary sensor) is derived from `sensor/waterflow/out` > 0 instead, until the topic itself arrives |
+| `stats/pump/totalminutes` | **Pump runtime (total)** is disabled by default; use **Pump runtime (measured)**: minutes with outflow > 0, counted since the integration started measuring (not the device's lifetime total) |
+| `stats/pump/starts/total` | **Pump starts (total)** is disabled by default; the last-hour and 24 h counts work |
+
+If a firmware update starts publishing them, enable the disabled entities
+again (Settings → Entities); the pump binary sensor switches to the real
+topic by itself. Installs from before this change keep these entities
+enabled (showing `unknown`) until you disable them.
+
+`stats/water/added/total` appears to be published only when the value
+changes, like `stats/water/used/total`, i.e. when the device actually tops up
+from the tap. **Tap water added (total)** can then stay `unknown` for a long
+time on a well-filled tank.
 - Configurable broker host/port, topic prefix (default: `justnimbus`),
   device name, and reservoir — all from the UI
 
