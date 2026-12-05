@@ -258,6 +258,12 @@ class JustNimbusActuatorSensor(BinarySensorEntity, RestoreEntity):
             last.state in (STATE_ON, STATE_OFF)
         ):
             self._attr_is_on = last.state == STATE_ON
+        if self._flow_topic is not None and self._attr_is_on is None:
+            # The device publishes flow only while water flows, so after a
+            # restart with the pump idle no flow message ever arrives: start
+            # at off (like the flow sensor starts at 0). A running pump sends
+            # flow every ~2 s and corrects this at once.
+            self._attr_is_on = False
 
         @callback
         def _message_received(topic: str, payload: str) -> None:
