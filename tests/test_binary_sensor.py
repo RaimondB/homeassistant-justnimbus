@@ -155,3 +155,41 @@ async def test_overflow_invalid_payload(hass: HomeAssistant, loaded_entry) -> No
 
     state = hass.states.async_all("binary_sensor")[0]
     assert state.state == "unknown"
+
+
+async def test_pump_derived_from_outflow_until_actuator_seen(
+    hass: HomeAssistant, loaded_entry
+) -> None:
+    """Firmware never publishes actuator/pump: outflow > 0 means running.
+
+    Once a real actuator/pump message arrives, it wins and flow is ignored.
+    """
+    entry_id = loaded_entry.entry_id
+    registry = er.async_get(hass)
+    pump = registry.async_get_entity_id(
+        "binary_sensor", "justnimbus_mqtt", f"{entry_id}_pump_actuator"
+    )
+    valve = registry.async_get_entity_id(
+        "binary_sensor", "justnimbus_mqtt", f"{entry_id}_valve_in_actuator"
+    )
+    flow = f"{DEFAULT_TOPIC_PREFIX}/sensor/waterflow/out"
+
+    _fire(hass, entry_id, flow, "7.39")
+    await hass.async_block_till_done()
+    assert hass.states.get(pump).state == "on"
+    assert hass.states.get(valve).state == "unknown"  # no fallback for valves
+
+    _fire(hass, entry_id, flow, "0")
+    await hass.async_block_till_done()
+    assert hass.states.get(pump).state == "off"
+
+    _fire(hass, entry_id, flow, "nan")  # ignored, not a crash or a flip
+    await hass.async_block_till_done()
+    assert hass.states.get(pump).state == "off"
+
+    _fire(hass, entry_id, f"{DEFAULT_TOPIC_PREFIX}/actuator/pump", "pump.on")
+    await hass.async_block_till_done()
+    assert hass.states.get(pump).state == "on"
+    _fire(hass, entry_id, flow, "0")  # actuator seen: flow no longer drives it
+    await hass.async_block_till_done()
+    assert hass.states.get(pump).state == "on"

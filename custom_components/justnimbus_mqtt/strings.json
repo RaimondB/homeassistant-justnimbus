@@ -92,13 +92,13 @@
         "name": "Water used (total)"
       },
       "water_added_hour": {
-        "name": "Water added (last hour)"
+        "name": "Tap water added (last hour)"
       },
       "water_added_24h": {
-        "name": "Water added (24 h)"
+        "name": "Tap water added (24 h)"
       },
       "water_added_total": {
-        "name": "Water added (total)"
+        "name": "Tap water added (total)"
       },
       "reservoir_fill": {
         "name": "Reservoir fill level"
@@ -120,6 +120,9 @@
       },
       "system_mode": {
         "name": "System mode"
+      },
+      "pump_runtime_measured": {
+        "name": "Pump runtime (measured)"
       }
     },
     "binary_sensor": {

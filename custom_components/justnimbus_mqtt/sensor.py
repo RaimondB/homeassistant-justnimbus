@@ -207,6 +207,9 @@ SENSOR_DESCRIPTIONS: tuple[JustNimbusSensorDescription, ...] = (
         topic_suffix="stats/pump/starts/total",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
+        # Documented by JustNimbus but not published by current firmware:
+        # disabled by default so new installs don't show a dead entity.
+        entity_registry_enabled_default=False,
     ),
     JustNimbusSensorDescription(
         key="pump_runtime_total",
@@ -216,6 +219,9 @@ SENSOR_DESCRIPTIONS: tuple[JustNimbusSensorDescription, ...] = (
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
+        # Documented by JustNimbus but not published by current firmware:
+        # disabled by default so new installs don't show a dead entity.
+        entity_registry_enabled_default=False,
     ),
     # --- System state (string payloads, e.g. "System Just Right!") ---
     JustNimbusSensorDescription(
@@ -255,6 +261,13 @@ async def async_setup_entry(
         )
         for desc in SENSOR_DESCRIPTIONS
     ]
+    entities.append(
+        JustNimbusPumpRuntimeSensor(
+            entry_id=entry.entry_id,
+            device_name=device_name,
+            topic_prefix=prefix,
+        )
+    )
     entities.append(
         JustNimbusReservoirFillSensor(
             entry_id=entry.entry_id,
@@ -334,6 +347,105 @@ class JustNimbusMqttSensor(RestoreSensor):
                     self._last_emit = now
                 self._attr_native_value = value
             self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                signal_message(self._entry_id),
+                _message_received,
+            )
+        )
+
+
+# A flow message after a gap longer than this doesn't count the gap as
+# runtime: the broker or device was away, so we don't know what happened.
+_RUNTIME_MAX_GAP_S = 300.0
+# While running, store the accumulated runtime at most this often (flow
+# arrives every ~2 s); the total is always stored when the pump stops.
+_RUNTIME_WRITE_INTERVAL_S = 60.0
+
+
+class JustNimbusPumpRuntimeSensor(RestoreSensor):
+    """Pump runtime in minutes, measured from sensor/waterflow/out > 0.
+
+    The device documents stats/pump/totalminutes but current firmware never
+    publishes it. Outflow is > 0 exactly while the pump runs, so add up the
+    time between flow messages while it is. Counts from when the integration
+    started measuring (restored across restarts), not the device's lifetime.
+    """
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "pump_runtime_measured"
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+    _attr_suggested_display_precision = 1
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(
+        self,
+        *,
+        entry_id: str,
+        device_name: str,
+        topic_prefix: str,
+    ) -> None:
+        self._entry_id = entry_id
+        self._topic = f"{topic_prefix}/sensor/waterflow/out"
+        self._attr_unique_id = f"{entry_id}_pump_runtime_measured"
+        self._minutes = 0.0
+        self._attr_native_value = 0.0
+        # Monotonic time and running state of the previous flow message.
+        self._last_ts: float | None = None
+        self._last_running = False
+        self._last_write: float | None = None
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry_id)},
+            name=device_name,
+            manufacturer="JustNimbus",
+            model="Rainwater Pump",
+        )
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the total, then register the dispatcher listener."""
+        if (
+            (last := await self.async_get_last_sensor_data()) is not None
+            and isinstance(last.native_value, (int, float))
+            and _is_valid_native_value(float(last.native_value))
+        ):
+            self._minutes = float(last.native_value)
+            self._attr_native_value = round(self._minutes, 2)
+
+        @callback
+        def _message_received(topic: str, payload: str) -> None:
+            if topic != self._topic:
+                return
+            try:
+                flow = float(payload)
+            except (ValueError, TypeError):
+                return
+            if not _is_valid_native_value(flow):
+                return
+            now = _monotonic()
+            running = flow > 0
+            if (
+                self._last_running
+                and self._last_ts is not None
+                and 0 <= now - self._last_ts <= _RUNTIME_MAX_GAP_S
+            ):
+                self._minutes += (now - self._last_ts) / 60
+            stopped = self._last_running and not running
+            self._last_ts = now
+            self._last_running = running
+            due = (
+                self._last_write is None
+                or now - self._last_write >= _RUNTIME_WRITE_INTERVAL_S
+            )
+            if stopped or (running and due):
+                self._last_write = now
+                value = round(self._minutes, 2)
+                if value != self._attr_native_value:
+                    self._attr_native_value = value
+                    self.async_write_ha_state()
 
         self.async_on_remove(
             async_dispatcher_connect(
