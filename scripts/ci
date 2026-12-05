@@ -69,7 +69,7 @@ run_hassfest() {
   fi
   # tmpfs overlays hide the local venvs so hassfest only discovers
   # custom_components/ — exactly what the clean CI checkout sees.
-  docker run --rm -v "$PWD":/github/workspace \
+  docker run --rm --pull always -v "$PWD":/github/workspace \
     --tmpfs /github/workspace/.venv \
     --tmpfs /github/workspace/.venv-probe \
     ghcr.io/home-assistant/hassfest:latest
@@ -100,7 +100,7 @@ run_hacs() {
   fi
   # hacs/action reads the token as the INPUT_GITHUB_TOKEN action input and
   # needs GITHUB_REPOSITORY for its repository checks.
-  docker run --rm -v "$PWD":/github/workspace \
+  docker run --rm --pull always -v "$PWD":/github/workspace \
     --tmpfs /github/workspace/.venv \
     --tmpfs /github/workspace/.venv-probe \
     -e INPUT_CATEGORY=integration \
