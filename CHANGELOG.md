@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.1.0...homeassistant-justnimbus-v1.2.0) (2026-12-05)
+
+
+### Features
+
+* add Marketplace categories and connectivity to the manifest ([a3103b4](https://github.com/RaimondB/homeassistant-justnimbus/commit/a3103b4ffccc471b93d7a7d194bf290dc1119332))
+
 ## [1.1.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.0.0...homeassistant-justnimbus-v1.1.0) (2026-12-05)
 
 
