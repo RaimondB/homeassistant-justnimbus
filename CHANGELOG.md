@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.0.0...homeassistant-justnimbus-v1.1.0) (2026-12-05)
+
+
+### Features
+
+* ship a JustNimbus "local MQTT" icon as the integration's brand image ([3c4b3fd](https://github.com/RaimondB/homeassistant-justnimbus/commit/3c4b3fdf337297ca52b7c75c0e2c7cb8cb8dd35c))
+* ship a JustNimbus "local MQTT" icon as the integration's brand image ([87fc6f1](https://github.com/RaimondB/homeassistant-justnimbus/commit/87fc6f15b4d3a7cfc115df32303335678655455d))
+
 ## [1.0.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v0.2.0...homeassistant-justnimbus-v1.0.0) (2026-12-03)
 
 
