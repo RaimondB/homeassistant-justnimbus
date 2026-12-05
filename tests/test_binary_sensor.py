@@ -174,6 +174,9 @@ async def test_pump_derived_from_outflow_until_actuator_seen(
     )
     flow = f"{DEFAULT_TOPIC_PREFIX}/sensor/waterflow/out"
 
+    # Idle at startup: the device sends no flow at all, so start at off.
+    assert hass.states.get(pump).state == "off"
+
     _fire(hass, entry_id, flow, "7.39")
     await hass.async_block_till_done()
     assert hass.states.get(pump).state == "on"
