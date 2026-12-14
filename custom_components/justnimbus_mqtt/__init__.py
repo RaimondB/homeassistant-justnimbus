@@ -24,6 +24,21 @@ _LOGGER = logging.getLogger(__name__)
 _RECONNECT_DELAY = 5
 
 
+def _payload_text(payload: object) -> str:
+    """MQTT payload as text, without ever raising.
+
+    Bytes that are not valid UTF-8 are decoded with replacement characters:
+    the message then fails numeric parsing in the sensor and is ignored,
+    instead of a UnicodeDecodeError ending the receive loop (after which
+    nothing would update until a reload).
+    """
+    if isinstance(payload, bytes | bytearray):
+        return bytes(payload).decode("utf-8", errors="replace")
+    if payload is None:
+        return ""
+    return str(payload)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up JustNimbus MQTT from a config entry."""
     host: str = entry.data[CONF_HOST]
@@ -43,7 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                             hass,
                             signal_message(entry.entry_id),
                             str(msg.topic),
-                            msg.payload.decode(),
+                            _payload_text(msg.payload),
                         )
             except aiomqtt.MqttError as err:
                 _LOGGER.warning(
