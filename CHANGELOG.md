@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.3](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.2...homeassistant-justnimbus-v1.2.3) (2026-12-14)
+
+
+### Bug Fixes
+
+* keep the MQTT loop alive on payloads that aren't valid UTF-8 ([94d0a38](https://github.com/RaimondB/homeassistant-justnimbus/commit/94d0a3800d780a55dc3c80ca7e51a567d180e4ac))
+* keep the MQTT loop alive on payloads that aren't valid UTF-8 ([d077c22](https://github.com/RaimondB/homeassistant-justnimbus/commit/d077c2202cd7c2754183b106527742758868c380))
+
 ## [1.2.2](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.1...homeassistant-justnimbus-v1.2.2) (2026-12-05)
 
 
