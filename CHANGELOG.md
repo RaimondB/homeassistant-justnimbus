@@ -2,55 +2,68 @@
 
 ## [1.2.3](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.2...homeassistant-justnimbus-v1.2.3) (2026-12-14)
 
+### Fixed
 
-### Bug Fixes
+- An MQTT message that isn't valid UTF-8 text no longer stops the connection to the device. Before, the sensors stopped updating until the integration was reloaded.
 
-* keep the MQTT loop alive on payloads that aren't valid UTF-8 ([94d0a38](https://github.com/RaimondB/homeassistant-justnimbus/commit/94d0a3800d780a55dc3c80ca7e51a567d180e4ac))
-* keep the MQTT loop alive on payloads that aren't valid UTF-8 ([d077c22](https://github.com/RaimondB/homeassistant-justnimbus/commit/d077c2202cd7c2754183b106527742758868c380))
+### Upgrade notes
+
+No action needed: update through HACS or the Marketplace and restart Home Assistant.
 
 ## [1.2.2](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.1...homeassistant-justnimbus-v1.2.2) (2026-12-05)
 
+### Fixed
 
-### Bug Fixes
+- After a restart with the pump idle, the **Pump** sensor shows *off* instead of *unknown*. The device only sends water flow while water flows.
+- Releases now include `justnimbus_mqtt.zip`, which HACS and the Marketplace install.
 
-* ship each release as a justnimbus_mqtt.zip asset to count installs ([502f6d8](https://github.com/RaimondB/homeassistant-justnimbus/commit/502f6d8ec622374dce3247edb310a0d20fed7a62))
-* ship each release as a justnimbus_mqtt.zip asset to count installs ([d72cc5c](https://github.com/RaimondB/homeassistant-justnimbus/commit/d72cc5c5c398acd7a50fe16406bfba6b4da38bb7))
-* start the derived pump sensor at off after a restart ([fb461fd](https://github.com/RaimondB/homeassistant-justnimbus/commit/fb461fd4712021af58419c2e1d8743ca41667f28))
-* start the derived pump sensor at off after a restart ([3188ad7](https://github.com/RaimondB/homeassistant-justnimbus/commit/3188ad73c46f081ad9dd9c705995821a41c62ee9))
+### Upgrade notes
+
+No action needed: update through HACS or the Marketplace and restart Home Assistant.
 
 ## [1.2.1](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.2.0...homeassistant-justnimbus-v1.2.1) (2026-12-05)
 
+### Changed
 
-### Bug Fixes
+- Current JustNimbus firmware lists 23 MQTT topics but never sends three of them: `actuator/pump`, `stats/pump/totalminutes` and `stats/pump/starts/total`. So:
+- **Pump** (running) now follows the water outflow, and switches to `actuator/pump` by itself if a firmware update starts sending it.
+- New sensor **Pump runtime (measured)**: minutes with outflow, counted from when the integration started measuring (not the device's lifetime total).
+- **Pump starts (total)** and **Pump runtime (total)** are disabled by default on new installs; they would stay *unknown*.
+- "Water added" sensors are now called **Tap water added**: it is tap water the device tops up with, not rain. Entity IDs don't change.
 
-* derive pump running and runtime from outflow; tap water naming ([b2b27a0](https://github.com/RaimondB/homeassistant-justnimbus/commit/b2b27a0cea7e3c482d5e72b5b7ef0f90ec3d75d2))
-* derive pump running and runtime from outflow; tap water naming ([64f2484](https://github.com/RaimondB/homeassistant-justnimbus/commit/64f24846ee2dbdef1461843117ee6dd8b7049c41))
+### Upgrade notes
+
+**Action needed on existing installs:** disable *Pump starts (total)* and *Pump runtime (total)* under Settings → Entities; they stay *unknown*. New installs have them disabled already.
 
 ## [1.2.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.1.0...homeassistant-justnimbus-v1.2.0) (2026-12-05)
 
+### Changed
 
-### Features
+- The manifest declares its Marketplace category (water) and connectivity (MQTT), so the Marketplace can filter on them. Nothing changes in the integration itself.
 
-* add Marketplace categories and connectivity to the manifest ([a3103b4](https://github.com/RaimondB/homeassistant-justnimbus/commit/a3103b4ffccc471b93d7a7d194bf290dc1119332))
+### Upgrade notes
+
+No action needed: update through HACS or the Marketplace and restart Home Assistant.
 
 ## [1.1.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v1.0.0...homeassistant-justnimbus-v1.1.0) (2026-12-05)
 
+### New
 
-### Features
+- The integration ships its own icon: the JustNimbus JSTN tile with a "LOCAL MQTT" label, to tell it apart from Home Assistant's cloud-based JustNimbus integration. Home Assistant 2026.3 and newer show it on the integration card, and so does the Marketplace.
 
-* ship a JustNimbus "local MQTT" icon as the integration's brand image ([3c4b3fd](https://github.com/RaimondB/homeassistant-justnimbus/commit/3c4b3fdf337297ca52b7c75c0e2c7cb8cb8dd35c))
-* ship a JustNimbus "local MQTT" icon as the integration's brand image ([87fc6f1](https://github.com/RaimondB/homeassistant-justnimbus/commit/87fc6f15b4d3a7cfc115df32303335678655455d))
+### Upgrade notes
+
+No action needed: update through HACS or the Marketplace and restart Home Assistant.
 
 ## [1.0.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v0.2.0...homeassistant-justnimbus-v1.0.0) (2026-12-03)
 
+### Breaking change
 
-### ⚠ BREAKING CHANGES
+- Requires **Home Assistant 2025.12.0 or newer**. The integration supports the Home Assistant releases from about the last 12 months.
 
-* Requires Home Assistant 2025.12.0 or later.
+### Upgrade notes
 
-### Bug Fixes
-
-* require Home Assistant 2025.12.0 or later ([30acffe](https://github.com/RaimondB/homeassistant-justnimbus/commit/30acffea8685bc0b51ca4d133bd56328b104a3f6))
+**Action needed** if you run Home Assistant older than 2025.12.0: update Home Assistant first. HACS and the Marketplace don't offer this version on older releases.
 
 ## [0.2.0](https://github.com/RaimondB/homeassistant-justnimbus/compare/homeassistant-justnimbus-v0.1.0...homeassistant-justnimbus-v0.2.0) (2026-06-24)
 
